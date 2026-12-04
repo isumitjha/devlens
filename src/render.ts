@@ -1,4 +1,5 @@
 import type { Color, FontStack, PageReport, Tag, Technology } from "./inspect";
+import { toMarkdown } from "./markdown";
 
 type Child = Node | string | null;
 
@@ -137,7 +138,12 @@ export function renderReport(report: PageReport, copy: (text: string) => Promise
             "header",
             "report-header",
             h("h1", null, new URL(report.url).host || report.url),
-            ...copyButton("Copy as JSON", () => JSON.stringify(report, null, 2), copy),
+            h(
+                "div",
+                "actions",
+                ...copyButton("Copy as JSON", () => JSON.stringify(report, null, 2), copy),
+                ...copyButton("Copy as Markdown", () => toMarkdown(report), copy),
+            ),
         ),
         section(
             "Page",

@@ -8,6 +8,7 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 
 - Colors: the 12 most used text and background colors of the page, from computed styles, each with a swatch and how many elements use it.
 - Fonts: the `font-family` stacks of the page's text with how many elements use each, and the web fonts the page has loaded.
+- Copy the report as Markdown, with page content in code spans so that it pastes safely into issues and pull requests.
 
 ## [0.1.0]
 
