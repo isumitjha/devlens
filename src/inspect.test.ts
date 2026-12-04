@@ -239,6 +239,69 @@ describe("inspectPage technology hints", () => {
     });
 });
 
+describe("inspectPage colors", () => {
+    it("counts the text and background colors of rendered elements, most used first", () => {
+        const doc = page(`<!doctype html>
+            <html><head><style>
+                body { color: rgb(17, 24, 39); background-color: rgb(255, 255, 255); }
+                .card { background-color: rgb(243, 244, 246); }
+                .muted { color: rgba(17, 24, 39, 0.6); }
+            </style></head><body>
+                <h1>Pricing</h1>
+                <div class="card"><p>Basic</p><p class="muted">For one person</p></div>
+                <div class="card"><p>Team</p></div>
+                <div style="display: none"><p style="color: rgb(255, 0, 0)">Hidden</p></div>
+                <p style="visibility: hidden; color: rgb(0, 128, 0)">Invisible</p>
+                <script>const ignored = "rgb(0, 0, 255)";</script>
+            </body></html>`);
+        expect(inspectPage(doc, {}).colors).toEqual([
+            { value: "#111827", text: 3, background: 0 },
+            { value: "#f3f4f6", text: 0, background: 2 },
+            { value: "#ffffff", text: 0, background: 1 },
+            { value: "#11182799", text: 1, background: 0 },
+        ]);
+    });
+
+    it("counts a background set on the root element, and skips collapsed elements", () => {
+        const doc = page(`<!doctype html>
+            <html style="background-color: rgb(13, 17, 23)"><body>
+                <p style="color: rgb(230, 237, 243)">Dark mode</p>
+                <p style="visibility: collapse; color: rgb(255, 0, 0)">Collapsed</p>
+            </body></html>`);
+        expect(inspectPage(doc, {}).colors).toEqual([
+            { value: "#0d1117", text: 0, background: 1 },
+            { value: "#e6edf3", text: 1, background: 0 },
+        ]);
+    });
+
+    it("keeps colors outside sRGB as the browser reports them, and skips transparent ones", () => {
+        const doc = page("<p>Wide gamut</p>");
+        const getComputedStyle = (element: Element) => ({
+            display: "block",
+            visibility: "visible",
+            color: "oklch(0.7 0.15 250)",
+            backgroundColor:
+                element.tagName === "BODY" ? "rgba(0, 0, 0, 0)" : "oklab(0.98 0 0 / 0)",
+        });
+        Object.assign(doc.defaultView as object, { getComputedStyle });
+        expect(inspectPage(doc, {}).colors).toEqual([
+            { value: "oklch(0.7 0.15 250)", text: 1, background: 0 },
+        ]);
+    });
+
+    it("lists only the 12 most used colors", () => {
+        const shades = Array.from({ length: 14 }, (_, red) => red);
+        const doc = page(
+            [...shades, 13]
+                .map((red) => `<p style="color: rgb(${red}, 0, 0)">Shade ${red}</p>`)
+                .join(""),
+        );
+        const { colors } = inspectPage(doc, {});
+        expect(colors).toHaveLength(12);
+        expect(colors[0]).toEqual({ value: "#0d0000", text: 2, background: 0 });
+    });
+});
+
 describe("inspectPage on unusual pages", () => {
     it("reads an Atom feed, whose links are not HTML links", () => {
         const window = new Window({ url: "https://example.com/feed.atom" });

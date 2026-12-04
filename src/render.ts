@@ -1,4 +1,4 @@
-import type { PageReport, Tag, Technology } from "./inspect";
+import type { Color, PageReport, Tag, Technology } from "./inspect";
 
 type Child = Node | string | null;
 
@@ -61,6 +61,31 @@ function technologyList(technologies: Technology[]) {
     );
 }
 
+function colorList(colors: Color[]) {
+    if (colors.length === 0) return h("p", "missing", "No visible text or background colors.");
+    return h(
+        "ul",
+        "colors",
+        ...colors.map((color) => {
+            const swatch = h("span", "swatch");
+            // Setting a style property from script is allowed by the popup's style-src 'self';
+            // the policy only blocks style attributes and elements in markup.
+            swatch.style.backgroundColor = color.value;
+            const uses = [
+                color.text > 0 ? `${color.text} as text` : null,
+                color.background > 0 ? `${color.background} as background` : null,
+            ];
+            return h(
+                "li",
+                "color",
+                swatch,
+                h("code", null, color.value),
+                h("span", "uses", uses.filter((use) => use !== null).join(", ")),
+            );
+        }),
+    );
+}
+
 function copyButton(label: string, text: () => string, copy: (text: string) => Promise<void>) {
     const button = h("button", "button", label);
     button.type = "button";
@@ -116,6 +141,7 @@ export function renderReport(report: PageReport, copy: (text: string) => Promise
                 "Guessed from markers in the page, so a hint can be wrong and a framework can be missed.",
             ),
         ),
+        section("Colors", colorList(report.colors)),
     ];
 }
 
