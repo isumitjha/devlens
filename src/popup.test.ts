@@ -16,6 +16,8 @@ const REPORT: PageReport = {
     },
     technologies: [],
     colors: [],
+    fonts: [],
+    webFonts: [],
 };
 
 /** Opens the popup against a fake extension API whose executeScript gives `injection`. */

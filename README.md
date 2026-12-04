@@ -13,7 +13,8 @@ There is no screenshot yet.
 - **Open Graph and Twitter card** tags, in page order. Repeated tags such as several `og:image` are all listed.
 - **Technology hints** for Next.js, React, Nuxt, Vue, SvelteKit, Svelte, Angular and WordPress, with the version when the page exposes it and the markers that matched.
 - **Colors:** the 12 most used colors, each with a swatch and how many rendered elements use it for their own text and for their background. They come from computed styles, so variables, inheritance and media queries such as dark mode are already applied. sRGB colors are shown as hex (`#11182799` with transparency); colors in other spaces, such as `oklch()`, as the browser reports them. Elements inside `display: none`, invisible elements and transparent backgrounds are not counted.
-- **Copy as JSON** copies the whole report: `url`, `metadata` (the fields above, with `openGraph` and `twitter` as lists of `{ "name", "content" }`), `technologies` (each with `name`, `version` and `evidence`) and `colors` (each with `value`, `text` and `background`).
+- **Fonts:** the `font-family` stacks of rendered text, most used first, with how many elements use each, and the web fonts (declared with `@font-face`) that the page has loaded. A stack is what the page asks for: each element uses the first family in it that is loaded or installed on your computer. Comparing the stacks with the loaded web fonts usually tells you which typeface you are looking at, but devlens cannot see which font the browser finally picked.
+- **Copy as JSON** copies the whole report: `url`, `metadata` (the fields above, with `openGraph` and `twitter` as lists of `{ "name", "content" }`), `technologies` (each with `name`, `version` and `evidence`), `colors` (each with `value`, `text` and `background`), `fonts` (each with `family` and `elements`) and `webFonts`.
 
 ### Technology hints are guesses
 
@@ -90,7 +91,6 @@ The popup is plain TypeScript rather than React: it renders one report and has o
 
 ## Roadmap
 
-- Font stacks in use
 - Export the report as Markdown
 
 ## License

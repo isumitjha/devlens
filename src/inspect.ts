@@ -26,11 +26,21 @@ export type Color = {
     background: number;
 };
 
+export type FontStack = {
+    /** The computed `font-family`, such as `Inter, system-ui, sans-serif`. */
+    family: string;
+    /** How many visible elements with text of their own use it. */
+    elements: number;
+};
+
 export type PageReport = {
     url: string;
     metadata: Metadata;
     technologies: Technology[];
     colors: Color[];
+    fonts: FontStack[];
+    /** Families declared with `@font-face` that the browser has loaded. */
+    webFonts: string[];
 };
 
 /**
@@ -207,16 +217,29 @@ export function inspectPage(doc: Document = document, win: object = window): Pag
         entry[role] += 1;
         palette.set(value, entry);
     };
+    const stacks = new Map<string, number>();
     for (const { style, text } of styles) {
         if (text) use(style.color, "text");
         use(style.backgroundColor, "background");
+        if (text && style.fontFamily) {
+            stacks.set(style.fontFamily, (stacks.get(style.fontFamily) ?? 0) + 1);
+        }
     }
     const uses = (color: Color) => color.text + color.background;
+    // Which family of a stack the browser renders also depends on the fonts installed on the
+    // computer, so the report lists the stacks and the loaded web fonts side by side.
+    const webFonts = [...(doc.fonts ?? [])]
+        .filter((font) => font.status === "loaded")
+        .map((font) => font.family.replace(/^["']|["']$/g, ""));
 
     return {
         url: doc.URL,
         metadata,
         technologies: candidates.filter((candidate) => candidate.evidence.length > 0),
         colors: [...palette.values()].sort((a, b) => uses(b) - uses(a)).slice(0, 12),
+        fonts: [...stacks]
+            .map(([family, elements]) => ({ family, elements }))
+            .sort((a, b) => b.elements - a.elements),
+        webFonts: [...new Set(webFonts)],
     };
 }
