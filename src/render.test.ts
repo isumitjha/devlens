@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PageReport } from "./inspect";
+import { toMarkdown } from "./markdown";
 import { renderError, renderReport } from "./render";
 
 const REPORT: PageReport = {
@@ -146,7 +147,16 @@ describe("renderReport", () => {
         button.click();
         expect(copy).toHaveBeenCalledWith(JSON.stringify(REPORT, null, 2));
         await vi.waitFor(() => expect(button.textContent).toBe("Copied"));
-        expect(text('[role="status"]')).toEqual(["Copy as JSON: copied"]);
+        expect(text('[role="status"]')).toEqual(["Copy as JSON: copied", ""]);
+    });
+
+    it("copies the report as Markdown", async () => {
+        const copy = show(REPORT);
+        const button = document.querySelectorAll("button")[1] as HTMLButtonElement;
+        expect(button.textContent).toBe("Copy as Markdown");
+        button.click();
+        expect(copy).toHaveBeenCalledWith(toMarkdown(REPORT));
+        await vi.waitFor(() => expect(button.textContent).toBe("Copied"));
     });
 
     it("says when copying fails", async () => {

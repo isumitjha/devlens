@@ -15,6 +15,7 @@ There is no screenshot yet.
 - **Colors:** the 12 most used colors, each with a swatch and how many rendered elements use it for their own text and for their background. They come from computed styles, so variables, inheritance and media queries such as dark mode are already applied. sRGB colors are shown as hex (`#11182799` with transparency); colors in other spaces, such as `oklch()`, as the browser reports them. Elements inside `display: none`, invisible elements and transparent backgrounds are not counted.
 - **Fonts:** the `font-family` stacks of rendered text, most used first, with how many elements use each, and the web fonts (declared with `@font-face`) that the page has loaded. A stack is what the page asks for: each element uses the first family in it that is loaded or installed on your computer. Comparing the stacks with the loaded web fonts usually tells you which typeface you are looking at, but devlens cannot see which font the browser finally picked.
 - **Copy as JSON** copies the whole report: `url`, `metadata` (the fields above, with `openGraph` and `twitter` as lists of `{ "name", "content" }`), `technologies` (each with `name`, `version` and `evidence`), `colors` (each with `value`, `text` and `background`), `fonts` (each with `family` and `elements`) and `webFonts`.
+- **Copy as Markdown** copies the same sections as Markdown, for an issue, a pull request or a chat message. Headings start at level 2, and everything that comes from the page is put in code spans, so a crafted title cannot add links, images or HTML where you paste it.
 
 ### Technology hints are guesses
 
@@ -84,14 +85,10 @@ Pin the extension, open any web page and click the devlens button. Browsers do n
 | `npm run check` | Lint, typecheck, test and build, as CI does |
 
 - `src/inspect.ts` is the function that runs in the page. The browser sends it to the page as source text, so it cannot use imports or anything else defined outside its own body; a test runs it on its own to make sure.
-- `src/render.ts` builds the popup's content, and `src/popup.ts` connects it to the browser's extension API.
+- `src/render.ts` builds the popup's content, `src/markdown.ts` writes the Markdown version, and `src/popup.ts` connects them to the browser's extension API.
 - `public/manifest.json` is copied into `dist/` as is.
 
-The popup is plain TypeScript rather than React: it renders one report and has one button, and without a framework the extension has no runtime dependencies at all. Tests use [happy-dom](https://github.com/capricorn86/happy-dom) for documents. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
-
-## Roadmap
-
-- Export the report as Markdown
+The popup is plain TypeScript rather than React: it renders one report and has two buttons, and without a framework the extension has no runtime dependencies at all. Tests use [happy-dom](https://github.com/capricorn86/happy-dom) for documents. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
