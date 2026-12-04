@@ -1,0 +1,26 @@
+{
+    "name": "devlens",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Browser extension that shows the metadata and technology hints of the current tab, only when you click it",
+    "license": "MIT",
+    "type": "module",
+    "scripts": {
+        "dev": "vite build --watch",
+        "build": "vite build",
+        "zip": "npm run build && cd dist && zip -qrX \"devlens-$npm_package_version.zip\" .",
+        "lint": "biome check",
+        "format": "biome check --write",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run",
+        "check": "npm run lint && npm run typecheck && npm run test && npm run build"
+    },
+    "devDependencies": {
+        "@biomejs/biome": "2.6.10",
+        "@types/chrome": "^0.3.9",
+        "happy-dom": "^21.0.4",
+        "typescript": "~7.0.2",
+        "vite": "^8.4.1",
+        "vitest": "^5.1.2"
+    }
+}

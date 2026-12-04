@@ -1,0 +1,173 @@
+export type Tag = { name: string; content: string };
+
+export type Metadata = {
+    title: string | null;
+    description: string | null;
+    canonical: string | null;
+    lang: string | null;
+    robots: string | null;
+    generator: string | null;
+    openGraph: Tag[];
+    twitter: Tag[];
+};
+
+export type Technology = {
+    name: string;
+    version: string | null;
+    /** The markers that matched, as CSS selectors, `window.` globals or DOM properties. */
+    evidence: string[];
+};
+
+export type PageReport = {
+    url: string;
+    metadata: Metadata;
+    technologies: Technology[];
+};
+
+/**
+ * Reads the report for the page it runs in.
+ *
+ * The popup hands this function to `scripting.executeScript`, which sends only its source text
+ * to the page. It must not use anything defined outside its own body: no imports, module
+ * constants or helpers, only browser globals. `inspect.test.ts` runs it on its own to check.
+ */
+export function inspectPage(doc: Document = document, win: object = window): PageReport {
+    const tags: Tag[] = [];
+    for (const meta of doc.querySelectorAll("meta[content]")) {
+        const content = (meta.getAttribute("content") ?? "").trim();
+        // A tag can carry both, as in <meta name="description" property="og:description">.
+        const names = ["property", "name"].map((key) =>
+            meta.getAttribute(key)?.trim().toLowerCase(),
+        );
+        for (const name of new Set(names)) {
+            if (name) tags.push({ name, content });
+        }
+    }
+    const first = (name: string) => tags.find((tag) => tag.name === name)?.content || null;
+    // Selectors match elements of any namespace, so in an RSS or Atom feed these are not HTML links.
+    const canonical = [...doc.querySelectorAll<HTMLLinkElement>("link[rel][href]")].find((link) =>
+        (link.getAttribute("rel") ?? "").toLowerCase().split(/\s+/).includes("canonical"),
+    );
+    const metadata: Metadata = {
+        title: doc.title || null,
+        description: first("description"),
+        canonical: canonical?.href ?? null,
+        lang: doc.documentElement?.getAttribute("lang")?.trim() || null,
+        robots: first("robots"),
+        generator: first("generator"),
+        openGraph: tags.filter((tag) => tag.name.startsWith("og:")),
+        twitter: tags.filter((tag) => tag.name.startsWith("twitter:")),
+    };
+
+    // Reads a property path on a page object. The page controls these, and a getter or a
+    // cross-origin frame named like a global can throw; that only means the marker is absent.
+    const get = (object: unknown, path: string) => {
+        try {
+            return path
+                .split(".")
+                .reduce<unknown>(
+                    (value, key) => (value as Record<string, unknown> | null | undefined)?.[key],
+                    object,
+                );
+        } catch {
+            return undefined;
+        }
+    };
+    const text = (value: unknown) =>
+        typeof value === "string" || typeof value === "number" ? String(value) : null;
+    // Globals are checked by a property the framework sets, not by name alone: the browser also
+    // exposes elements by their id, so a page with id="next" has a window.next.
+    const markers = (selectors: string[], globals: string[] = []) => [
+        ...globals.filter((path) => get(win, path) != null).map((path) => `window.${path}`),
+        ...selectors.filter((selector) => doc.querySelector(selector)),
+    ];
+    // Frameworks keep their state in properties on the elements they render into. Only the page's
+    // own JavaScript can see them, which is why the popup runs this function in the page's world.
+    const roots = [
+        doc,
+        doc.documentElement,
+        doc.body,
+        ...(doc.body?.children ?? []),
+        doc.querySelector("[data-v-app]"),
+    ];
+    const properties = (pattern: RegExp) => {
+        const keys = roots.flatMap((node) => (node ? Object.keys(node) : []));
+        const matched = keys.filter((key) => pattern.test(key));
+        return [...new Set(matched.map((key) => `${key.replace(/\$.*/, "$")} property`))];
+    };
+    const vueApp = roots.map((node) => get(node, "__vue_app__")).find(Boolean);
+    const svelte = get(win, "__svelte.v");
+    // Plugins add generator tags of their own, so WordPress's is not always the first.
+    const wordpress = tags.find(
+        (tag) => tag.name === "generator" && /^WordPress\b/i.test(tag.content),
+    );
+
+    const candidates: Technology[] = [
+        {
+            name: "Next.js",
+            version: text(get(win, "next.version")),
+            evidence: markers(
+                ["#__next", "script#__NEXT_DATA__", 'script[src*="/_next/"]'],
+                ["next.version", "__next_f"],
+            ),
+        },
+        {
+            name: "React",
+            version: text(get(win, "React.version")),
+            evidence: [
+                ...markers(["[data-reactroot]"], ["React.version"]),
+                ...properties(/^(__reactContainer\$|__reactFiber\$|_reactRootContainer$)/),
+            ],
+        },
+        {
+            name: "Nuxt",
+            version: null,
+            evidence: markers(
+                ["#__nuxt", "script#__NUXT_DATA__", 'script[src*="/_nuxt/"]'],
+                ["__NUXT__", "$nuxt"],
+            ),
+        },
+        {
+            name: "Vue",
+            version: text(get(vueApp, "version") ?? get(win, "Vue.version")),
+            evidence: [
+                ...markers(["[data-v-app]", "[data-server-rendered]"], ["Vue.version"]),
+                ...properties(/^__vue(_app)?__$/),
+            ],
+        },
+        {
+            name: "SvelteKit",
+            version: null,
+            evidence: markers(["[data-sveltekit-preload-data]", 'link[href*="/_app/immutable/"]']),
+        },
+        {
+            name: "Svelte",
+            version: svelte instanceof Set ? [...svelte].join(", ") : null,
+            evidence: markers(['[class*="svelte-"]'], ["__svelte"]),
+        },
+        {
+            name: "Angular",
+            version: doc.querySelector("[ng-version]")?.getAttribute("ng-version") ?? null,
+            evidence: markers(["[ng-version]"], ["ng.getComponent"]),
+        },
+        {
+            name: "WordPress",
+            version: /^WordPress ([\d.]+)/i.exec(wordpress?.content ?? "")?.[1] ?? null,
+            evidence: [
+                ...(wordpress ? ['meta[name="generator"]'] : []),
+                ...markers([
+                    'link[rel="https://api.w.org/"]',
+                    'link[href*="/wp-content/"]',
+                    'script[src*="/wp-content/"]',
+                    'script[src*="/wp-includes/"]',
+                ]),
+            ],
+        },
+    ];
+
+    return {
+        url: doc.URL,
+        metadata,
+        technologies: candidates.filter((candidate) => candidate.evidence.length > 0),
+    };
+}
