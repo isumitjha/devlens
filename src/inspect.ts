@@ -18,10 +18,19 @@ export type Technology = {
     evidence: string[];
 };
 
+export type Color = {
+    /** Hex for sRGB colors, otherwise the value the browser computed, such as `oklch(…)`. */
+    value: string;
+    /** How many visible elements use the color for their own text, and for their background. */
+    text: number;
+    background: number;
+};
+
 export type PageReport = {
     url: string;
     metadata: Metadata;
     technologies: Technology[];
+    colors: Color[];
 };
 
 /**
@@ -165,9 +174,49 @@ export function inspectPage(doc: Document = document, win: object = window): Pag
         },
     ];
 
+    // The computed style of every element that is rendered, and whether it has text of its own.
+    // Elements inside display: none are skipped; hidden or collapsed ones are not counted.
+    const styles: { style: CSSStyleDeclaration; text: boolean }[] = [];
+    const visit = (element: Element) => {
+        const style = doc.defaultView?.getComputedStyle(element);
+        if (!style || style.display === "none") return;
+        if (!["hidden", "collapse"].includes(style.visibility)) {
+            const text = [...element.childNodes].some(
+                (node) => node.nodeType === node.TEXT_NODE && node.textContent?.trim(),
+            );
+            styles.push({ style, text });
+        }
+        for (const child of element.children) visit(child);
+    };
+    // From the root element, because pages often set their background there and not on the body.
+    if (doc.body) visit(doc.documentElement);
+
+    const palette = new Map<string, Color>();
+    const hex = (channels: number[]) =>
+        `#${channels.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
+    const use = (color: string, role: "text" | "background") => {
+        // Browsers compute sRGB colors as rgb() or rgba(); other color spaces keep their syntax.
+        const rgb = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/.exec(color);
+        const channels = rgb ? rgb.slice(1).filter(Boolean).map(Number) : [];
+        const alpha = channels[3] ?? 1;
+        if (!color || color === "transparent" || alpha === 0 || color.endsWith(" / 0)")) return;
+        const value = rgb
+            ? hex(alpha < 1 ? [...channels.slice(0, 3), alpha * 255] : channels)
+            : color;
+        const entry = palette.get(value) ?? { value, text: 0, background: 0 };
+        entry[role] += 1;
+        palette.set(value, entry);
+    };
+    for (const { style, text } of styles) {
+        if (text) use(style.color, "text");
+        use(style.backgroundColor, "background");
+    }
+    const uses = (color: Color) => color.text + color.background;
+
     return {
         url: doc.URL,
         metadata,
         technologies: candidates.filter((candidate) => candidate.evidence.length > 0),
+        colors: [...palette.values()].sort((a, b) => uses(b) - uses(a)).slice(0, 12),
     };
 }

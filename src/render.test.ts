@@ -19,6 +19,11 @@ const REPORT: PageReport = {
         { name: "Next.js", version: "15.1.0", evidence: ["window.next.version", "#__next"] },
         { name: "React", version: null, evidence: ["__reactContainer$ property"] },
     ],
+    colors: [
+        { value: "#111827", text: 42, background: 0 },
+        { value: "#f3f4f6", text: 0, background: 3 },
+        { value: "oklch(0.7 0.15 250)", text: 2, background: 1 },
+    ],
 };
 
 const text = (selector: string) =>
@@ -35,7 +40,13 @@ describe("renderReport", () => {
     it("names the page's host and lists every field, marking the ones the page does not set", () => {
         show(REPORT);
         expect(text("h1")).toEqual(["example.com"]);
-        expect(text("h2")).toEqual(["Page", "Open Graph", "Twitter card", "Technology hints"]);
+        expect(text("h2")).toEqual([
+            "Page",
+            "Open Graph",
+            "Twitter card",
+            "Technology hints",
+            "Colors",
+        ]);
         expect(text("section:first-of-type dt")).toEqual([
             "Title",
             "Description",
@@ -77,6 +88,22 @@ describe("renderReport", () => {
         expect(text("section:nth-of-type(4) p")[0]).toBe(
             "No markers of a known framework or CMS found.",
         );
+    });
+
+    it("shows each color with a swatch and how many elements use it", () => {
+        show(REPORT);
+        expect(text(".color")).toEqual([
+            "#11182742 as text",
+            "#f3f4f63 as background",
+            "oklch(0.7 0.15 250)2 as text, 1 as background",
+        ]);
+        const swatch = document.querySelector(".swatch") as HTMLElement;
+        expect(swatch.style.backgroundColor).toBe("#111827");
+    });
+
+    it("says so when the page has no visible colors", () => {
+        show({ ...REPORT, colors: [] });
+        expect(text("section:nth-of-type(5) p")).toEqual(["No visible text or background colors."]);
     });
 
     it("shows page content as text, never as markup", () => {

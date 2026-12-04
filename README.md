@@ -12,7 +12,8 @@ There is no screenshot yet.
 - **Page:** title, description, canonical URL, language, robots and generator.
 - **Open Graph and Twitter card** tags, in page order. Repeated tags such as several `og:image` are all listed.
 - **Technology hints** for Next.js, React, Nuxt, Vue, SvelteKit, Svelte, Angular and WordPress, with the version when the page exposes it and the markers that matched.
-- **Copy as JSON** copies the whole report: `url`, `metadata` (the fields above, with `openGraph` and `twitter` as lists of `{ "name", "content" }`) and `technologies` (each with `name`, `version` and `evidence`).
+- **Colors:** the 12 most used colors, each with a swatch and how many rendered elements use it for their own text and for their background. They come from computed styles, so variables, inheritance and media queries such as dark mode are already applied. sRGB colors are shown as hex (`#11182799` with transparency); colors in other spaces, such as `oklch()`, as the browser reports them. Elements inside `display: none`, invisible elements and transparent backgrounds are not counted.
+- **Copy as JSON** copies the whole report: `url`, `metadata` (the fields above, with `openGraph` and `twitter` as lists of `{ "name", "content" }`), `technologies` (each with `name`, `version` and `evidence`) and `colors` (each with `value`, `text` and `background`).
 
 ### Technology hints are guesses
 
@@ -89,7 +90,6 @@ The popup is plain TypeScript rather than React: it renders one report and has o
 
 ## Roadmap
 
-- Color palette from computed styles
 - Font stacks in use
 - Export the report as Markdown
 

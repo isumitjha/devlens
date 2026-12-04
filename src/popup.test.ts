@@ -15,6 +15,7 @@ const REPORT: PageReport = {
         twitter: [],
     },
     technologies: [],
+    colors: [],
 };
 
 /** Opens the popup against a fake extension API whose executeScript gives `injection`. */

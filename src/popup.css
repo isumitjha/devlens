@@ -154,3 +154,30 @@ dd {
     color: var(--muted);
     overflow-wrap: anywhere;
 }
+
+.colors {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.color {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.swatch {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+}
+
+.uses {
+    margin-left: auto;
+    color: var(--muted);
+}
