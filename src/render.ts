@@ -1,4 +1,4 @@
-import type { Color, PageReport, Tag, Technology } from "./inspect";
+import type { Color, FontStack, PageReport, Tag, Technology } from "./inspect";
 
 type Child = Node | string | null;
 
@@ -86,6 +86,26 @@ function colorList(colors: Color[]) {
     );
 }
 
+function fontList(fonts: FontStack[]) {
+    if (fonts.length === 0) return h("p", "missing", "No visible text.");
+    return h(
+        "ul",
+        "fonts",
+        ...fonts.map((font) =>
+            h(
+                "li",
+                "font",
+                h("code", null, font.family),
+                h(
+                    "span",
+                    "uses",
+                    `${font.elements} ${font.elements === 1 ? "element" : "elements"}`,
+                ),
+            ),
+        ),
+    );
+}
+
 function copyButton(label: string, text: () => string, copy: (text: string) => Promise<void>) {
     const button = h("button", "button", label);
     button.type = "button";
@@ -142,6 +162,18 @@ export function renderReport(report: PageReport, copy: (text: string) => Promise
             ),
         ),
         section("Colors", colorList(report.colors)),
+        section(
+            "Fonts",
+            fontList(report.fonts),
+            report.webFonts.length > 0
+                ? h("p", null, `Loaded web fonts: ${report.webFonts.join(", ")}`)
+                : h("p", "missing", "No web fonts loaded."),
+            h(
+                "p",
+                "note",
+                "Each element uses the first family in its stack that is loaded or installed on this computer.",
+            ),
+        ),
     ];
 }
 

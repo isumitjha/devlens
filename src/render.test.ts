@@ -24,6 +24,11 @@ const REPORT: PageReport = {
         { value: "#f3f4f6", text: 0, background: 3 },
         { value: "oklch(0.7 0.15 250)", text: 2, background: 1 },
     ],
+    fonts: [
+        { family: "Inter, system-ui, sans-serif", elements: 40 },
+        { family: "ui-monospace, monospace", elements: 1 },
+    ],
+    webFonts: ["Inter"],
 };
 
 const text = (selector: string) =>
@@ -46,6 +51,7 @@ describe("renderReport", () => {
             "Twitter card",
             "Technology hints",
             "Colors",
+            "Fonts",
         ]);
         expect(text("section:first-of-type dt")).toEqual([
             "Title",
@@ -104,6 +110,26 @@ describe("renderReport", () => {
     it("says so when the page has no visible colors", () => {
         show({ ...REPORT, colors: [] });
         expect(text("section:nth-of-type(5) p")).toEqual(["No visible text or background colors."]);
+    });
+
+    it("lists font stacks with how many elements use them, and the loaded web fonts", () => {
+        show(REPORT);
+        expect(text(".font")).toEqual([
+            "Inter, system-ui, sans-serif40 elements",
+            "ui-monospace, monospace1 element",
+        ]);
+        expect(text("section:nth-of-type(6) p")).toEqual([
+            "Loaded web fonts: Inter",
+            "Each element uses the first family in its stack that is loaded or installed on this computer.",
+        ]);
+    });
+
+    it("says so when the page has no text or loaded no web fonts", () => {
+        show({ ...REPORT, fonts: [], webFonts: [] });
+        expect(text("section:nth-of-type(6) p.missing")).toEqual([
+            "No visible text.",
+            "No web fonts loaded.",
+        ]);
     });
 
     it("shows page content as text, never as markup", () => {

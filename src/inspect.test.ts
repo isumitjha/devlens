@@ -302,6 +302,42 @@ describe("inspectPage colors", () => {
     });
 });
 
+describe("inspectPage fonts", () => {
+    it("counts the font stacks of rendered text, most used first", () => {
+        const doc = page(`<!doctype html>
+            <html><head><style>
+                body { font-family: Inter, system-ui, sans-serif; }
+                h1, h2 { font-family: "Playfair Display", serif; }
+                code { font-family: ui-monospace, monospace; }
+            </style></head><body>
+                <h1>Install</h1>
+                <p>Run <code>npm ci</code> first.</p>
+                <h2>Build</h2>
+                <p>Then build.</p>
+                <p>And test.</p>
+                <div style="display: none"><p style="font-family: Comic Sans MS">Hidden</p></div>
+            </body></html>`);
+        expect(inspectPage(doc, {}).fonts).toEqual([
+            { family: "Inter, system-ui, sans-serif", elements: 3 },
+            { family: '"Playfair Display", serif', elements: 2 },
+            { family: "ui-monospace, monospace", elements: 1 },
+        ]);
+    });
+
+    it("lists each web font the page has loaded once, without quotes", () => {
+        const doc = page("<p>Text</p>");
+        Object.defineProperty(doc, "fonts", {
+            value: [
+                { family: '"Inter"', status: "loaded" },
+                { family: "Inter", status: "loaded" },
+                { family: "Playfair Display", status: "unloaded" },
+                { family: "'Fira Code'", status: "loaded" },
+            ],
+        });
+        expect(inspectPage(doc, {}).webFonts).toEqual(["Inter", "Fira Code"]);
+    });
+});
+
 describe("inspectPage on unusual pages", () => {
     it("reads an Atom feed, whose links are not HTML links", () => {
         const window = new Window({ url: "https://example.com/feed.atom" });
