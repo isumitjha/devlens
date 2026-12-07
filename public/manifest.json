@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "devlens",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "Shows the metadata and technology hints of the current page. Runs only when you click it.",
     "permissions": ["activeTab", "scripting"],
     "action": {

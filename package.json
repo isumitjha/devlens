@@ -1,6 +1,6 @@
 {
     "name": "devlens",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "private": true,
     "description": "Browser extension that shows the metadata and technology hints of the current tab, only when you click it",
     "license": "MIT",
